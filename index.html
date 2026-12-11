@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<!-- Copyright (c) 2026 Thomas Ascher -->
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stammwürze und Alkohol aus Refraktometer- und Spindelwert</title>
+<style>
+  :root {
+    --size: 10pt;               /* Grundschrift; alle anderen Größen folgen daraus */
+    --ink: #0f172a; --muted: #475569; --line: #cbd5e1; --accent: #1d4ed8;
+    --bg: #f1f4f8; --band: #1e293b; --band-text: #f8fafc; --section: #dce3ee; --hero: #dbe7ff;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: var(--size); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Arial, Helvetica, sans-serif; line-height: 1.4; }
+  header { background: var(--band); color: var(--band-text); padding: 1.1rem 1.6rem; }
+  header h1 { margin: 0 0 .25rem; font-size: 1.6rem; }
+  header p { margin: 0; }
+  main { max-width: 64rem; margin: 0 auto; padding: 1.2rem 1.6rem 3rem; }
+  h2 { margin: 1.6rem 0 0; padding: .6rem .8rem; background: var(--section); border-bottom: 1px solid var(--ink);
+       font-size: 1rem; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: .55rem .8rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+  td.v { text-align: right; white-space: nowrap; }
+  td.u { width: 5rem; color: var(--muted); }
+  /* feste Spaltenbreiten, damit sich beim Umschalten nichts verschiebt */
+  table.fixed { table-layout: fixed; }
+  .fixed td.l { width: 20rem; }
+  .fixed td.v { width: 11rem; }
+  .fixed td.u { width: 6.5rem; }
+  td.n { color: var(--muted); }
+  .mid td { color: var(--muted); }
+  .hero td { background: var(--hero); border-bottom: 1px solid var(--accent); }
+  .hero td.l { font-weight: bold; }
+  .hero td.v { font-size: 1.6rem; font-weight: bold; color: var(--accent); }
+  input, select { font: inherit; font-size: 1.2rem; font-weight: bold; color: var(--accent); background: #fff;
+                  border: 0; border-bottom: 1px solid var(--accent); padding: .35rem .5rem; width: 9.5rem; text-align: right; }
+  select { text-align-last: right; cursor: pointer; }
+  td.u select { -webkit-appearance: none; -moz-appearance: none; appearance: none; width: auto; min-width: 0; font-size: inherit; font-weight: normal; color: var(--muted);
+                background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2364748b' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right .15rem center;
+                border-bottom: 1px solid var(--line); text-align: left; text-align-last: left; padding: .1rem 1.1rem .1rem .1rem; }
+  input::placeholder { color: #94a3b8; font-weight: normal; opacity: 1; }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .in td { padding: .5rem .8rem; }
+  .small { color: var(--muted); }
+  th { background: var(--section); color: var(--muted); font-size: .95rem; text-transform: uppercase; letter-spacing: .02em; }
+  table.params td.v, table.params th.v { text-align: right; }
+  table.params { font-size: .95rem; }
+  .steps td:first-child { width: 3rem; color: var(--accent); font-weight: bold; }
+  .steps td:nth-child(2) { width: 16rem; font-weight: bold; }
+  /* Eingabe und Ergebnis bleiben beim Scrollen sichtbar */
+  .top { position: sticky; top: 0; z-index: 5; background: var(--bg); padding-bottom: .5rem; box-shadow: 0 .5rem .6rem -.5rem rgba(15, 23, 42, .4); }
+  .top h2 { margin-top: 0; padding: .35rem .8rem; }
+  .top h2:not(:first-child) { margin-top: .5rem; }
+  .top td { padding: .3rem .8rem; }
+  .top input, .top select { font-size: 1.15rem; padding: .2rem .5rem; }
+  .top .hero td.v { font-size: 1.4rem; }
+  @media (max-width: 60rem) { .top td.n { display: none; } }
+  @media (max-height: 36rem) { .top { position: static; box-shadow: none; } }
+  math { font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", "Noto Sans Math", Arial, serif; font-size: 1.1em; }
+  /* Rechenweg */
+  #weg { counter-reset: schritt; }
+  .step { padding: 1rem .8rem 1.1rem; border-bottom: 1px solid var(--line); }
+  .step h3 { margin: 0 0 .5rem; font-size: 1.15rem; display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; column-gap: .7rem; row-gap: .45rem; align-items: center; }
+  .step h3 .no { color: var(--accent); }
+  a.ref { text-decoration: none; }
+  a.sref { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  .step { scroll-margin-top: 14rem; }
+  td.n a.ref, td.l a.ref { margin-left: .3rem; font-size: .85rem; font-weight: bold; color: var(--accent); border: 1px solid var(--accent); padding: .05rem .4rem; white-space: nowrap; }
+  td.n a.ref:hover, td.l a.ref:hover { background: var(--accent); color: #fff; }
+  .step h3 a.ref { text-decoration: none; }
+  .step h3 a.ref:hover { background: var(--accent); color: #fff; }
+  .step h3 .ref { box-sizing: border-box; min-width: 12rem; text-align: center; font-size: .9rem; font-weight: bold; color: var(--accent); border: 1px solid var(--accent); padding: .3rem .8rem; white-space: nowrap; }
+  @media (max-width: 40rem) { .step h3 .ref { grid-column: 2; justify-self: start; } }
+  .step p { margin: .3rem 0 .7rem; max-width: 48rem; }
+  .step .zeile { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .6rem; align-items: center; padding: .35rem 0; }
+  .step .zeile > div { overflow-x: auto; overflow-y: hidden; min-width: 0; padding: .3rem 0; }
+  .step .zeile .lab { color: var(--muted); font-size: .9rem; text-transform: uppercase; letter-spacing: .02em; }
+  .step .zeile.erg { background: var(--hero); padding: .45rem .6rem; margin-left: -.6rem; }
+  .step .zeile.erg math { color: var(--accent); font-weight: bold; }
+  .step .quelle { color: var(--muted); font-size: .95rem; margin: .5rem 0 0; }
+  .step .hinweis { color: var(--muted); }
+  @media (max-width: 40rem) { .step .zeile { grid-template-columns: 1fr; gap: .1rem; } }
+  ul { margin: .8rem 0 0; padding-left: 1.2rem; } li { margin: .35rem 0; }
+  .scroll { overflow-x: auto; }
+  table.par { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  table.par th { text-align: left; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); padding: .4rem .6rem; border-bottom: 1px solid var(--line, #cbd5e1); }
+  table.par td { padding: .45rem .6rem; vertical-align: middle; }
+  table.par tr.first td { border-top: 1px solid var(--line, #cbd5e1); }
+  table.par td.t { font-weight: bold; white-space: nowrap; }
+  table.par td.u { width: 4.5rem; color: var(--muted); white-space: nowrap; }
+  table.par tr.aktiv td { background: var(--hero, #e6eefb); }
+  p.legende { color: var(--muted); font-size: .9rem; }
+  @media (max-width: 40rem) {
+    td.n { display: none; }
+    main { padding-left: .6rem; padding-right: .6rem; }
+    td, th { padding-left: .5rem; padding-right: .5rem; }
+    .top td { padding-left: .5rem; padding-right: .5rem; }
+    .fixed td.l { width: 38%; } .fixed td.v { width: 38%; } .fixed td.u { width: 24%; white-space: nowrap; }
+    input, select { width: 100%; min-width: 0; box-sizing: border-box; padding-left: .3rem; padding-right: .3rem; }
+    .hero td.v, .top .hero td.v { font-size: 1.3rem; }
+    /* fester Kopfbereich: auf dem Telefon möglichst wenig Platz */
+    .top { padding-bottom: .2rem; }
+    .top h2 { font-size: .7rem; padding: .2rem .5rem; }
+    .top h2:not(:first-child) { margin-top: .3rem; }
+    .top td { padding-top: .1rem; padding-bottom: .1rem; font-size: .85rem; line-height: 1.2; }
+    .top .fixed td.l { width: 36%; } .top .fixed td.v { width: 38%; } .top .fixed td.u { width: 26%; }
+    .top input, .top select { font-size: 1rem; padding-top: .1rem; padding-bottom: .1rem; }
+    .top select { padding-left: 0; padding-right: 0; }
+    .top .hero td.v { font-size: 1.15rem; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Stammwürze und Alkohol aus Refraktometer- und Spindelwert</h1>
+  <p>Berechnung nach MEBAK und OIML R 108. Voraussetzungen: Der Refraktometerwert wurde bei 20 °C bestimmt, als °Brix mit automatischer Temperaturkompensation oder als Brechungsindex nD20; der Spindelwert (scheinbarer Extrakt Es) wurde bei 20 °C abgelesen.</p>
+</header>
+<main>
+
+<div class="top">
+<h2>Eingabe</h2>
+<table class="in fixed">
+  <tr><td class="l">Refraktometerwert</td><td class="v"><input id="brix" type="text" inputmode="decimal" value="" placeholder="z. B. 6,0" autocomplete="off"></td><td class="u"><select id="unit" autocomplete="off" aria-label="Einheit des Refraktometerwerts"><option value="brix" selected>°Brix</option><option value="nd">nD20</option></select></td><td class="n"></td></tr>
+  <tr><td class="l">Spindelwert (Es)</td><td class="v"><input id="rest" type="text" inputmode="decimal" value="" placeholder="z. B. 2,5" autocomplete="off"></td><td class="u">GG-%</td><td class="n"></td></tr>
+  <tr><td class="l">Biergattung</td><td class="v">
+    <select id="type" autocomplete="off"><option>Schankbier</option><option selected>Vollbier</option><option>Starkbier</option></select></td><td class="u"></td>
+    <td class="n">Schankbier 7 ≤ p &lt; 11 · Vollbier 11 ≤ p &lt; 16 · Starkbier p ≥ 16 GG-%</td></tr>
+</table>
+
+<h2>Ergebnis</h2>
+<table class="fixed">
+  <tr class="hero"><td class="l">Stammwürzegehalt (p)</td><td class="v" id="o_orig"></td><td class="u">GG-%</td><td class="n"></td></tr>
+  <tr><td class="l">Wirklicher Extrakt (Ew)</td><td class="v" id="o_real"></td><td class="u">GG-%</td><td class="n"></td></tr>
+  <tr><td class="l">Alkoholgehalt (A)</td><td class="v" id="o_awt"></td><td class="u">GG-%</td><td class="n"></td></tr>
+  <tr><td class="l">Alkoholgehalt (A)</td><td class="v" id="o_avol"></td><td class="u">% vol</td><td class="n"></td></tr>
+</table>
+</div>
+
+<h2>Rechenweg</h2>
+<div id="weg"></div>
+
+<h2>Regressionsgleichungen je Biergattung</h2>
+<div class="scroll"><table class="par" id="par"></table></div>
+<p class="legende">p Stammwürzegehalt · A Alkoholgehalt · E<sub>w</sub> wirklicher Extrakt · R Refraktionszahl · ρ Dichte in g/cm³ · s<sub>L20/20</sub> Tauchgewichtsverhältnis</p>
+</main>
+<script>
+"use strict";
+// OIML R 108, Tabelle 1: Brechungsindex von Saccharoselösungen bei 20 °C für 0, 1, ..., 85 GG-% (°Brix).
+const OIML_R108_N20 = [
+  1.33299, 1.33442, 1.33586, 1.33732, 1.33879, 1.34026,
+  1.34175, 1.34325, 1.34476, 1.34629, 1.34782, 1.34937,
+  1.35093, 1.35250, 1.35408, 1.35568, 1.35729, 1.35891,
+  1.36054, 1.36218, 1.36384, 1.36551, 1.36720, 1.36889,
+  1.37060, 1.37233, 1.37406, 1.37582, 1.37758, 1.37936,
+  1.38115, 1.38296, 1.38478, 1.38661, 1.38846, 1.39032,
+  1.39220, 1.39409, 1.39600, 1.39792, 1.39986, 1.40181,
+  1.40378, 1.40576, 1.40776, 1.40978, 1.41181, 1.41385,
+  1.41592, 1.41799, 1.42009, 1.42220, 1.42432, 1.42647,
+  1.42862, 1.43080, 1.43299, 1.43520, 1.43743, 1.43967,
+  1.44193, 1.44420, 1.44650, 1.44881, 1.45113, 1.45348,
+  1.45584, 1.45822, 1.46061, 1.46303, 1.46546, 1.46790,
+  1.47037, 1.47285, 1.47535, 1.47787, 1.48040, 1.48295,
+  1.48552, 1.48810, 1.49071, 1.49333, 1.49597, 1.49862,
+  1.50129, 1.50398,
+];
+const WATER_DENSITY_20 = 0.9982071;   // g/cm³, MEBAK B-590.07.902
+const PARAMS = {
+  "Schankbier": { original: [0.6068, -431.38, 422.81], alcoholVol: [0.3117, -354.15, 349.57] },
+  "Vollbier":   { alcohol: [0.2965, -295.8, 291.2825], extract: [0.1235, 126.0, -127.6825] },
+  "Starkbier":  { alcohol: [0.2984, -298.4, 293.764],  extract: [0.1174, 130.1, -131.6581] },
+};
+
+function refractiveIndex(brix) {            // kubische Lagrange-Interpolation in der OIML-Tabelle
+  const i = Math.min(Math.max(Math.floor(brix), 1), OIML_R108_N20.length - 3);
+  let total = 0;
+  for (let k = i - 1; k <= i + 2; k++) {
+    let weight = 1;
+    for (let m = i - 1; m <= i + 2; m++) if (m !== k) weight *= (brix - m) / (k - m);
+    total += OIML_R108_N20[k] * weight;
+  }
+  return total;
+}
+function extractToSg(p) {                   // MEBAK B-590.09.900: Es = -460,234 + 662,649·sg - 202,414·sg²
+  const a = 202.414, b = -662.649, c = 460.234 + p;
+  return (-b - Math.sqrt(b * b - 4 * a * c)) / (2 * a);
+}
+const refractionNumber = n => 2964.563 - 7007.752 * n + 3596.889 * n * n;   // MEBAK B-590.10.070
+const linear = ([a, b, c], R, d) => a * R + b * d + c;
+
+function originalExtract(n, residual, type) {
+  const p = PARAMS[type];
+  const sg = extractToSg(residual);
+  const density = sg * WATER_DENSITY_20;
+  const R = refractionNumber(n);
+  const out = { n, sg, density, R, original: NaN, real: NaN, awt: NaN, avol: NaN };
+  if (type === "Schankbier") {
+    out.avol = linear(p.alcoholVol, R, density);
+    out.original = linear(p.original, R, density);
+    out.awt = out.avol * 0.789 / density;
+    return out;
+  }
+  out.awt = linear(p.alcohol, R, sg);
+  out.real = linear(p.extract, R, sg);
+  out.original = (2.0665 * out.awt + out.real) / (100 + 1.0665 * out.awt) * 100;
+  out.avol = out.awt * density / 0.789;
+  return out;
+}
+
+const fmt = (x, d) => Number.isFinite(x) ? x.toLocaleString("de-AT", { minimumFractionDigits: d, maximumFractionDigits: d }) : "–";
+const num = id => parseFloat(document.getElementById(id).value.trim().replace(",", "."));
+const put = (id, text) => { document.getElementById(id).textContent = text; };
+
+const ND_MIN = 1.332, ND_MAX = 1.36;     // zulässiger Eingabebereich für nD20 (Wasser bis etwa 25 °Brix)
+function brixFromN(n) {                  // Umkehrung der OIML-Tabelle durch Bisektion
+  let lo = 0, hi = OIML_R108_N20.length - 1;
+  for (let k = 0; k < 60; k++) { const mid = (lo + hi) / 2; if (refractiveIndex(mid) < n) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
+let prevUnit = document.getElementById("unit").value;
+
+function update() {
+  const unit = document.getElementById("unit").value;
+  const val = num("brix"), rest = num("rest"), type = document.getElementById("type").value;
+  let n = NaN, msg = "";
+  if (Number.isFinite(val)) {
+    if (unit === "nd") { if (val >= ND_MIN && val <= ND_MAX) n = val; else msg = `Der Brechungsindex nD20 muss zwischen ${fmt(ND_MIN, 4)} und ${fmt(ND_MAX, 4)} liegen.`; }
+    else n = refractiveIndex(val);
+  }
+  const ok = Number.isFinite(n) && Number.isFinite(rest);
+  const r = ok ? originalExtract(n, rest, type) : {};
+  renderWeg(val, unit, n, rest, type, msg);
+  markPar(type);
+  put("o_orig", fmt(r.original, 2)); put("o_real", fmt(r.real, 2));
+  put("o_awt", fmt(r.awt, 2));       put("o_avol", fmt(r.avol, 2));
+}
+// === RECHENWEG ===
+const mi = t => `<mi>${t}</mi>`, miN = t => `<mi mathvariant="normal">${t}</mi>`, mn = t => `<mn>${t}</mn>`;
+const mo = t => `<mo>${t}</mo>`, mtx = t => `<mtext>${t}</mtext>`;
+const mrow = (...a) => `<mrow>${a.join("")}</mrow>`;
+const msub = (a, b) => `<msub>${a}${b}</msub>`, msup = (a, b) => `<msup>${a}${b}</msup>`;
+const mfrac = (a, b) => `<mfrac>${mrow(a)}${mrow(b)}</mfrac>`;
+const mpar = (...a) => mrow(mo("("), ...a, mo(")"));
+const msqrt = (...a) => `<msqrt>${a.join("")}</msqrt>`;
+const MATH = (...a) => `<math>${a.join("")}</math>`;
+const DOT = mo("·"), PLUS = mo("+"), MINUS = mo("−"), EQ = mo("=");
+const SL = msub(mi("s"), mrow(miN("L"), mn("20"), mo("/"), mn("20")));       // sL20/20
+const ND = msub(mi("n"), mrow(miN("D"), mn("20")));                           // nD20
+const RHO = mi("ρ"), RR = mi("R"), AA = mi("A"), PP = mi("p");
+const EW = msub(mi("E"), miN("w")), ES = msub(mi("E"), miN("s")), AVOL = msub(mi("A"), miN("vol"));
+const mnum = (x, d) => mn(fmt(x, d));
+const nv = (x, d) => { const r = Number(x.toFixed(d)); return r < 0 ? mpar(MINUS, mn(fmt(-x, d))) : mn(fmt(Math.abs(r) === 0 ? 0 : x, d)); };   // negative Zahlen in Klammern
+const pn = x => x < 0 ? mpar(MINUS, mn(String(-x).replace(".", ","))) : mn(String(x).replace(".", ","));     // Parameter exakt, wie in der Tabelle
+const kk = (n, i) => msub(mi(n), mn(i));
+const lin = (c, x) => mrow(mi("a"), DOT, RR, PLUS, mi("b"), DOT, x, PLUS, mi("c"));
+const linNum = (c, Rv, X, xd) => mrow(pn(c[0]), DOT, mnum(Rv, 3), PLUS, pn(c[1]), DOT, mnum(X, xd), PLUS, pn(c[2]));
+const balling = mrow(mfrac(mrow(mn("2,0665"), DOT, AA, PLUS, EW), mrow(mn("100"), PLUS, mn("1,0665"), DOT, AA)), DOT, mn("100"));
+const ballingNum = (A, E) => mrow(mfrac(mrow(mn("2,0665"), DOT, nv(A, 3), PLUS, nv(E, 3)), mrow(mn("100"), PLUS, mn("1,0665"), DOT, nv(A, 3))), DOT, mn("100"));
+const esc = t => t.replace(/&/g, "&amp;");
+
+const S_ = n => `<a class="sref" href="#schritt${n}">Schritt ${n}</a>`;
+function stepHtml(no, name, why, general, inserted, result, quelle, hint) {
+  const z = (lab, m, cls) => `<div class="zeile ${cls || ""}"><span class="lab">${lab}</span><div>${MATH(m)}</div></div>`;
+  const URL = {
+    "B-590.10.070": "https://www.mebak.org/methode/b-590-10-070/stammwuerze-extrakt-und-alkohol-refraktiometrisch/778",
+    "B-590.10.024": "https://www.mebak.org/methode/b-590-10-024/stammwuerze-extrakt-und-alkohol-destillativ-amtliche-methode/775",
+    "B-590.09.900": "https://www.mebak.org/methode/b-590-09-900/scheinbarer-extrakt/774",
+    "B-590.07.902": "https://www.mebak.org/methode/b-590-07-902/scheinbares-spezifisches-gewicht-pyknometer/769",
+    "OIML R 108": "https://www.oiml.org/en/files/pdf_r/r108-e93.pdf"
+  };
+  const m = (quelle || "").match(/^(?:MEBAK )?(B-\d+\.\d+\.\d+|OIML R 108)[.:]?\s*(.*)$/);
+  const label = m ? (m[1].startsWith("B-") ? "MEBAK " + m[1] : m[1]) : "";
+  const ref = m ? `<a class="ref" href="${URL[m[1]]}" target="_blank" rel="noopener" title="Methode online öffnen">${label}</a>` : "";
+  const note = m ? m[2] : quelle;
+  return `<article class="step" id="schritt${no}"><h3><span class="no">${no}</span><span>${name}</span>${ref}</h3>` +
+    `<p>${why}</p>` + (hint ? `<p class="hinweis">${hint}</p>` : "") +
+    (general ? z("Formel", general) : "") + (inserted ? z("Eingesetzt", inserted) : "") +
+    (result ? z("Ergebnis", result, "erg") : "") +
+    (note ? `<p class="quelle">${note}</p>` : "") + `</article>`;
+}
+function showWeg(steps, msg) {
+  document.getElementById("weg").innerHTML = (msg ? `<p class="step">${msg}</p>` : "") + steps.map((s, i) => stepHtml(i + 1, ...s)).join("");
+}
+
+function renderWeg(val, unit, nIn, es, type, msg) {
+  const brix = val;
+  const p = PARAMS[type], schank = type === "Schankbier";
+  const sgv = extractToSg(es), rho = sgv * WATER_DENSITY_20;
+  const i = Math.min(Math.max(Math.floor(brix), 1), OIML_R108_N20.length - 3);
+  const xs = [i - 1, i, i + 1, i + 2], ns = xs.map(x => OIML_R108_N20[x]);
+  const L = xs.map((xk, k) => xs.reduce((w, xm, m) => m === k ? w : w * (brix - xm) / (xk - xm), 1));
+  const n = nIn, Rv = refractionNumber(n);
+  const S = [];
+
+  S.push(unit === "nd" ? ["Brechungsindex nD20",
+    `Der Brechungsindex nD20 der Probe wurde unmittelbar am Refraktometer abgelesen und wird unverändert übernommen; eine Umrechnung aus °Brix entfällt. Die Gleichungen für Alkoholgehalt, Extraktgehalt und Stammwürzegehalt (ab ${S_(5)}) verwenden die Refraktionszahl R (${S_(4)}), die aus nD20 berechnet wird.`,
+    "", "", mrow(ND, EQ, mnum(n, 5)), ""] : ["Brechungsindex aus °Brix",
+    `Ein beim Heimbrauen übliches Refraktometer misst den Brechungsindex der Probe, gibt ihn jedoch als °Brix an, das heißt als Massenanteil einer Saccharoselösung gleichen Brechungsindex. Laborrefraktometer zeigen den Brechungsindex nD20 unmittelbar an. Die Gleichungen für Alkoholgehalt, Extraktgehalt und Stammwürzegehalt (ab ${S_(5)}) verwenden die Refraktionszahl R (${S_(4)}), die aus nD20 berechnet wird. Der Refraktometerwert in °Brix ist daher zunächst in den Brechungsindex zurückzurechnen. ` +
+    `Die OIML-Tabelle enthält nD20 für ganzzahlige Werte in °Brix. ${Number.isFinite(nIn) ? `Für den Refraktometerwert t = ${fmt(brix, 2)} °Brix wird zwischen den vier benachbarten Tabellenwerten (x = ${xs.join(", ")} °Brix)` : "Für den Refraktometerwert t (in °Brix) wird zwischen den vier benachbarten Tabellenwerten x<sub>k</sub>"} kubisch nach Lagrange interpoliert. Jeder Tabellenwert n<sub>k</sub> geht mit einem Gewicht L<sub>k</sub> ein, das mit abnehmendem Abstand zwischen t und der zugehörigen Stützstelle x<sub>k</sub> zunimmt. Liegt t auf einer Stützstelle, beträgt deren Gewicht 1 und das aller übrigen 0.`,
+    mrow(ND, EQ, mo("∑"), msub(mi("L"), mi("k")), DOT, msub(mi("n"), mi("k")), mo(","), mtx("&emsp;"), msub(mi("L"), mi("k")), EQ, mo("∏"), mfrac(mrow(mi("t"), MINUS, msub(mi("x"), mi("m"))), mrow(msub(mi("x"), mi("k")), MINUS, msub(mi("x"), mi("m"))))),
+    mrow(ND, EQ, ...ns.flatMap((nk, k) => [k ? PLUS : mrow(), nv(L[k], 6), DOT, mnum(nk, 5)])),
+    mrow(ND, EQ, mnum(n, 5)),
+    "OIML R 108."]);
+
+  S.push(["Tauchgewichtsverhältnis aus scheinbarem Extrakt",
+    `Der scheinbare Extrakt Es (Spindelwert) drückt die Dichte des Biers als Extraktgehalt aus. Er ist über ein Polynom 2. Grades mit dem Tauchgewichtsverhältnis sL20/20 verknüpft, dem Quotienten aus der Dichte der Probe und der Dichte von Wasser, jeweils bei 20 °C. ` +
+    `Gesucht ist sL20/20; das Polynom wird daher nach s aufgelöst: c<sub>2</sub>·s² + c<sub>1</sub>·s + (c<sub>0</sub> − Es) = 0. Die quadratische Gleichung besitzt zwei Lösungen, von denen die in der Nähe von 1 physikalisch sinnvoll ist.`,
+    mrow(SL, EQ, mfrac(mrow(MINUS, kk("c", "1"), PLUS, msqrt(msup(kk("c", "1"), mn("2")), MINUS, mn("4"), DOT, kk("c", "2"), DOT, mpar(kk("c", "0"), MINUS, ES))), mrow(mn("2"), DOT, kk("c", "2")))),
+    mrow(SL, EQ, mfrac(mrow(MINUS, pn(662.649), PLUS, msqrt(msup(pn(662.649), mn("2")), MINUS, mn("4"), DOT, pn(-202.414), DOT, mpar(pn(-460.234), MINUS, nv(es, 2)))), mrow(mn("2"), DOT, pn(-202.414)))),
+    mrow(SL, EQ, mnum(sgv, 5)),
+    "MEBAK B-590.09.900: Es = −460,234 + 662,649·sL20/20 − 202,414·sL20/20² (Es in GG-%)."]);
+
+  S.push(["Dichte",
+    `Das Tauchgewichtsverhältnis sL20/20 (${S_(2)}) bezeichnet die Dichte relativ zu Wasser. Durch Multiplikation mit der Dichte von Wasser bei 20 °C ergibt sich die Dichte ρ des Biers in g/cm³.`,
+    mrow(RHO, EQ, SL, DOT, msub(RHO, miN("Wasser"))),
+    mrow(RHO, EQ, mnum(sgv, 5), DOT, mn("0,9982071")),
+    mrow(RHO, EQ, mnum(rho, 5), mtx("&nbsp;g/cm³")),
+    "MEBAK B-590.07.902."]);
+
+  S.push(["Refraktionszahl R",
+    `Die Gleichungen für Stammwürzegehalt, Extraktgehalt und Alkoholgehalt verwenden die Refraktionszahl R, die in Skalenteilen des Zeiss-Refraktometers angegeben wird (Wasser = 15,00 Skt.). Für Geräte, die ausschließlich den Brechungsindex nD20 anzeigen, ist ein Polynom 2. Grades angegeben, das R aus nD20 (${S_(1)}) berechnet.`,
+    mrow(RR, EQ, mn("2964,563"), MINUS, mn("7007,752"), DOT, ND, PLUS, mn("3596,889"), DOT, msup(ND, mn("2"))),
+    mrow(RR, EQ, mn("2964,563"), MINUS, mn("7007,752"), DOT, mnum(n, 5), PLUS, mn("3596,889"), DOT, msup(mpar(mnum(n, 5)), mn("2"))),
+    mrow(RR, EQ, mnum(Rv, 3)),
+    "MEBAK B-590.10.070."]);
+
+  if (schank) {
+    const pv = linear(p.original, Rv, rho), av = linear(p.alcoholVol, Rv, rho), awt = av * 0.789 / rho;
+    S.push(["Stammwürzegehalt p (Schankbier)",
+      `Für Schankbier liegen Regressionsgleichungen vor, die den Stammwürzegehalt p unmittelbar aus R (${S_(4)}) und der Dichte ρ (${S_(3)}) liefern. Eine Gleichung für den wirklichen Extrakt liegt für Schankbier nicht vor.`,
+      mrow(PP, EQ, lin(0, RHO)),
+      mrow(PP, EQ, pn(p.original[0]), DOT, mnum(Rv, 3), PLUS, pn(p.original[1]), DOT, mnum(rho, 5), PLUS, pn(p.original[2])),
+      mrow(PP, EQ, mnum(pv, 2), mtx("&nbsp;GG-%")),
+      "MEBAK B-590.10.070: Gleichungen aus den Bemerkungen der Methode, dort zitiert nach der Amtlichen Sammlung von Untersuchungsverfahren nach § 64 LFGB, Kapitel 36.00/5."]);
+    S.push(["Alkoholgehalt in % vol (Schankbier)",
+      `Der Alkoholgehalt in % vol wird ebenfalls aus R (${S_(4)}) und ρ (${S_(3)}) durch eine Regressionsgleichung bestimmt.`,
+      mrow(AVOL, EQ, lin(0, RHO)),
+      mrow(AVOL, EQ, pn(p.alcoholVol[0]), DOT, mnum(Rv, 3), PLUS, pn(p.alcoholVol[1]), DOT, mnum(rho, 5), PLUS, pn(p.alcoholVol[2])),
+      mrow(AVOL, EQ, mnum(av, 2), mtx("&nbsp;% vol")),
+      "MEBAK B-590.10.070."]);
+    S.push(["Alkoholgehalt in GG-% (Schankbier)",
+      `Zur Angabe in GG-% wird der Volumenanteil aus ${S_(6)} mit der Dichte von Ethanol (0,789 g/cm³) multipliziert und durch die Dichte ρ des Biers (${S_(3)}) dividiert.`,
+      mrow(AA, EQ, AVOL, DOT, mfrac(mn("0,789"), RHO)),
+      mrow(AA, EQ, mnum(av, 2), DOT, mfrac(mn("0,789"), mnum(rho, 5))),
+      mrow(AA, EQ, mnum(awt, 2), mtx("&nbsp;GG-%")),
+      "MEBAK B-590.10.024."]);
+  } else {
+    const A = linear(p.alcohol, Rv, sgv), E = linear(p.extract, Rv, sgv);
+    const pv = (2.0665 * A + E) / (100 + 1.0665 * A) * 100, av = A * rho / 0.789;
+    S.push(["Alkoholgehalt A",
+      `Brechungsindex und Dichte hängen in unterschiedlicher Weise vom Alkohol- und vom Extraktgehalt ab. Aus R (${S_(4)}) und sL20/20 (${S_(2)}) können Alkoholgehalt und Extraktgehalt daher getrennt bestimmt werden. ` +
+      `Hierfür dienen Regressionsgleichungen der Form a·R + b·sL20/20 + c, deren Koeffizienten a, b, c je Biergattung festgelegt sind (hier ${type}).`,
+      mrow(AA, EQ, lin(0, SL)),
+      mrow(AA, EQ, linNum(p.alcohol, Rv, sgv, 5)),
+      mrow(AA, EQ, mnum(A, 2), mtx("&nbsp;GG-%")),
+      "MEBAK B-590.10.070: Vorzeichen des Dichteterms. In der Methode ist der Term mit positivem Vorzeichen gedruckt. Daraus ergäbe sich bei sL20/20 ≈ 1,01 ein Alkoholgehalt von etwa 600 GG-%, was physikalisch ausgeschlossen ist. Die Gleichungen in den Bemerkungen der Methode enthalten ein negatives Vorzeichen (z. B. −285,4·ρ); dieses wird daher übernommen."]);
+    S.push(["Wirklicher Extrakt Ew",
+      `Eine weitere Regressionsgleichung liefert aus R (${S_(4)}) und sL20/20 (${S_(2)}) den wirklichen Extrakt Ew, das heißt den Extraktgehalt des Biers nach Entfernung des Alkohols.`,
+      mrow(EW, EQ, lin(0, SL)),
+      mrow(EW, EQ, linNum(p.extract, Rv, sgv, 5)),
+      mrow(EW, EQ, mnum(E, 2), mtx("&nbsp;GG-%")),
+      "MEBAK B-590.10.070."]);
+    S.push(["Stammwürzegehalt p",
+      `Nach Balling entstehen bei der Vergärung aus 2,0665 g Extrakt im Mittel 1 g Alkohol, 0,9565 g Kohlendioxid und 0,11 g Hefe. Kohlendioxid und Hefe (zusammen 1,0665 g) verlassen das Bier. ` +
+      `100 g Bier entsprachen vor der Gärung daher einer Würze der Masse 100 + 1,0665·A g mit einem Extraktgehalt von 2,0665·A + Ew g. Der mit 100 multiplizierte Quotient ist der Stammwürzegehalt p in GG-%, berechnet aus A (${S_(5)}) und Ew (${S_(6)}).`,
+      mrow(PP, EQ, balling),
+      mrow(PP, EQ, ballingNum(A, E)),
+      mrow(PP, EQ, mnum(pv, 2), mtx("&nbsp;GG-%")),
+      "MEBAK B-590.10.070."]);
+    S.push(["Alkoholgehalt in % vol",
+      `Zur Angabe in % vol wird der Massenanteil A (${S_(5)}) mit der Dichte ρ des Biers (${S_(3)}) multipliziert und durch die Dichte von Ethanol (0,789 g/cm³) dividiert.`,
+      mrow(AVOL, EQ, AA, DOT, mfrac(RHO, mn("0,789"))),
+      mrow(AVOL, EQ, mnum(A, 2), DOT, mfrac(mnum(rho, 5), mn("0,789"))),
+      mrow(AVOL, EQ, mnum(av, 2), mtx("&nbsp;% vol")),
+      "MEBAK B-590.10.024."]);
+  }
+  const need = [["n"], ["es"], ["es"], ["n"], ["n", "es"], ["n", "es"], ["n", "es"], ["n", "es"]];
+  const have = { n: Number.isFinite(nIn), es: Number.isFinite(es) };
+  S.forEach((s, k) => { if (!need[k].every(x => have[x])) { s[3] = ""; s[4] = ""; } });   // ohne Eingabe nur die Formel anzeigen
+  showWeg(S, msg);
+}
+
+
+// === PARAMETER JE BIERGATTUNG ===
+function renderPar() {
+  const num = x => { const s = String(Math.abs(x)).replace(".", ","); return Number.isInteger(Math.abs(x)) ? s + ",0" : s; };
+  const eq = (lhs, c, X) => MATH(lhs, EQ, mn(num(c[0])), DOT, RR, c[1] < 0 ? MINUS : PLUS, mn(num(c[1])), DOT, X, c[2] < 0 ? MINUS : PLUS, mn(num(c[2])));
+  const range = r => MATH(...r);
+  const R_ = {
+    "Schankbier": [mn("7"), mo("≤"), PP, mo("&lt;"), mn("11")],
+    "Vollbier":   [mn("11"), mo("≤"), PP, mo("&lt;"), mn("16")],
+    "Starkbier":  [PP, mo("≥"), mn("16")]
+  };
+  const rows = { "Schankbier": [[PP, "original", RHO, "GG-%"], [AVOL, "alcoholVol", RHO, "% vol"]],
+                 "Vollbier":   [[AA, "alcohol", SL, "GG-%"], [EW, "extract", SL, "GG-%"]],
+                 "Starkbier":  [[AA, "alcohol", SL, "GG-%"], [EW, "extract", SL, "GG-%"]] };
+  let h = "<tr><th>Biergattung</th><th>Stammwürzegehalt p</th><th>Gleichung</th><th>Ergebnis in</th></tr>";
+  for (const type of Object.keys(rows)) rows[type].forEach(([lhs, key, X, unit], i) => {
+    h += `<tr class="${i === 0 ? "first " : ""}r_${type}">` +
+      (i === 0 ? `<td class="t" rowspan="2">${type}</td><td rowspan="2">${range(R_[type]).replace("<math>", "<math>") + '<span class="u"> GG-%</span>'}</td>` : "") +
+      `<td>${eq(lhs, PARAMS[type][key], X)}</td><td class="u">${unit}</td></tr>`;
+  });
+  document.getElementById("par").innerHTML = h;
+}
+function markPar(type) {
+  for (const tr of document.querySelectorAll("#par tr[class*=r_]")) tr.classList.toggle("aktiv", tr.classList.contains("r_" + type));
+}
+for (const id of ["brix", "rest", "type"]) document.getElementById(id).addEventListener("input", update);
+document.getElementById("unit").addEventListener("change", () => {
+  const u = document.getElementById("unit").value, v = num("brix");
+  if (u !== prevUnit && Number.isFinite(v)) {      // Messwert in die neue Einheit umrechnen
+    if (u === "nd") document.getElementById("brix").value = fmt(refractiveIndex(v), 5);
+    else if (v >= ND_MIN && v <= ND_MAX) document.getElementById("brix").value = fmt(brixFromN(v), 2);
+  }
+  prevUnit = u;
+  update();
+});
+renderPar();
+update();
+// Firefox stellt Formularzustände beim Neuladen verspätet wieder her: Einheit und Rechnung abgleichen
+window.addEventListener("pageshow", e => {
+  if (!e.persisted) for (const id of ["unit", "brix", "rest", "type"]) {      // Neuladen: Standardwerte, damit Einheit und Wert zusammenpassen
+    const el = document.getElementById(id);
+    if (el.tagName === "SELECT") el.selectedIndex = [...el.options].findIndex(o => o.defaultSelected); else el.value = el.defaultValue;
+  }
+  prevUnit = document.getElementById("unit").value;
+  update();
+});
+</script>
+</body>
+</html>
